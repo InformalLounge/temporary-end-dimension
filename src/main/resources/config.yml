@@ -1,0 +1,41 @@
+# MonthlyEnd: a second End world that resets on the 1st of every month.
+# Players entering an End portal in the overworld get a menu (Java: chest menu, Bedrock: form)
+# to choose the Permanent End or the Monthly Reset End.
+
+# Folder/world name of the monthly End. Changing it later leaves the old world on disk.
+world-name: monthly_end
+
+# The reset happens at reset-hour:00 (24-hour clock) on the 1st of each month, in this time zone.
+timezone: America/New_York
+reset-hour: 5
+
+# keep = same islands and End city locations every month (only builds and loot are wiped).
+# new  = a brand-new random layout every month.
+seed-mode: keep
+
+# Chat warnings before the reset, in minutes.
+warnings-minutes: [1440, 60, 10, 1]
+
+# Commands that are blocked inside the monthly End (anything set there would be wiped).
+blocked-commands: [sethome, esethome, createhome, ecreatehome]
+
+text:
+  menu-title: "Which End would you like to visit?"
+  permanent-name: "Permanent End"
+  permanent-lore:
+    - "The original End."
+    - "Builds here stay forever."
+  monthly-name: "Monthly Reset End"
+  monthly-lore:
+    - "Fresh dragon fight and End cities every month."
+    - "Everything here is wiped on the 1st."
+    - "Next reset in {time}."
+  bedrock-content: "Pick a destination. The Monthly Reset End is wiped on the 1st of every month (next reset in {time})."
+  cancelled: "Step out of the portal and back in to choose again."
+  too-far: "You moved away from the portal."
+  resetting: "The Monthly Reset End is resetting right now. Try again in a moment."
+  warning: "The Monthly Reset End resets in {time}. Anything left there will be wiped."
+  reset-done: "The Monthly Reset End has been reset. A new dragon awaits!"
+  evacuated: "The Monthly Reset End is resetting, so you were sent back."
+  stale-login: "The Monthly Reset End was reset while you were away, so you were sent back."
+  blocked-command: "You can't use that in the Monthly Reset End, because it is wiped every month."

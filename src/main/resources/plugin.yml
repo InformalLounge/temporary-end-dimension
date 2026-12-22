@@ -1,0 +1,13 @@
+name: MonthlyEnd
+version: '${project.version}'
+main: com.informallounge.monthlyend.MonthlyEndPlugin
+api-version: '26.3'
+description: A second End that resets every month, picked from a menu when entering an End portal.
+softdepend: [floodgate]
+commands:
+  monthlyend:
+    description: MonthlyEnd admin (status, reset, reload)
+    permission: monthlyend.admin
+permissions:
+  monthlyend.admin:
+    default: op
