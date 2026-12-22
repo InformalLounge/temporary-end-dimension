@@ -1,4 +1,4 @@
-package com.informallounge.monthlyend;
+package com.informallounge.temporaryend;
 
 import org.bukkit.configuration.file.FileConfiguration;
 
@@ -7,26 +7,37 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 public final class Settings {
     private final FileConfiguration c;
     private final ZoneId zone;
+    private final Schedule schedule;
 
-    Settings(FileConfiguration c) {
+    Settings(FileConfiguration c, Logger log) {
         this.c = c;
         ZoneId z;
         try {
-            z = ZoneId.of(c.getString("timezone", "America/New_York"));
+            z = ZoneId.of(c.getString("reset.timezone", "UTC"));
         } catch (Exception e) {
-            z = ZoneId.of("America/New_York");
+            log.severe("reset.timezone \"" + c.getString("reset.timezone") + "\" is not a time zone; using UTC");
+            z = ZoneId.of("UTC");
         }
         this.zone = z;
+        Schedule s;
+        try {
+            s = Schedule.parse(c.getString("reset.every", "1 month"), c.getString("reset.starting", "2026-01-01 00:00"), zone);
+        } catch (IllegalArgumentException e) {
+            log.severe(e.getMessage() + ". Automatic resets are OFF until this is fixed.");
+            s = Schedule.never();
+        }
+        this.schedule = s;
     }
 
-    public String worldName() { return c.getString("world-name", "monthly_end"); }
+    public String worldName() { return c.getString("world-name", "temporary_end"); }
     public ZoneId zone() { return zone; }
-    public int resetHour() { return Math.max(0, Math.min(23, c.getInt("reset-hour", 5))); }
+    public Schedule schedule() { return schedule; }
     public boolean newSeedEachReset() { return "new".equalsIgnoreCase(c.getString("seed-mode", "keep")); }
 
     public List<Integer> warningMinutes() {

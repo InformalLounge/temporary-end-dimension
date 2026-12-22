@@ -1,7 +1,7 @@
 {
-  "name": "monthlyend-bot-test",
+  "name": "temporaryend-bot-test",
   "private": true,
-  "description": "End-to-end bot test for MonthlyEnd (test servers only)",
+  "description": "End-to-end bot test for TemporaryEnd (test servers only)",
   "scripts": { "test": "node test.js" },
   "dependencies": { "mineflayer": "4.39.1" }
 }

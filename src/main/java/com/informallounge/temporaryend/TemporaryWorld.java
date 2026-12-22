@@ -1,4 +1,4 @@
-package com.informallounge.monthlyend;
+package com.informallounge.temporaryend;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -14,15 +14,15 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.YearMonth;
+import java.time.ZonedDateTime;
 import java.util.Comparator;
 import java.util.Random;
 import java.util.logging.Level;
 import java.util.stream.Stream;
 
-/** Owns the monthly End world: create, load, reset, and safe arrival/exit locations. */
-public final class MonthlyWorld {
-    private final MonthlyEndPlugin plugin;
+/** Owns the temporary End world: create, load, reset, and safe arrival/exit locations. */
+public final class TemporaryWorld {
+    private final TemporaryEndPlugin plugin;
     private final File dataFile;
     private final Visitors visitors;
     // read from the async spawn-location event, so volatile
@@ -31,9 +31,10 @@ public final class MonthlyWorld {
     private volatile int epoch;
     private volatile boolean resetting;
     private long seed;
-    private String lastResetMonth;
+    private Long lastCycle;          // start (epoch ms) of the schedule cycle this world belongs to
+    private String scheduleSig;
 
-    MonthlyWorld(MonthlyEndPlugin plugin) {
+    TemporaryWorld(TemporaryEndPlugin plugin) {
         this.plugin = plugin;
         this.dataFile = new File(plugin.getDataFolder(), "data.yml");
         this.visitors = new Visitors(new File(plugin.getDataFolder(), "visitors.yml"), plugin.getLogger());
@@ -42,26 +43,25 @@ public final class MonthlyWorld {
     public World world() { return world; }
     public long seed() { return seed; }
     public int epoch() { return epoch; }
-    public String lastResetMonth() { return lastResetMonth; }
+    public Long lastCycle() { return lastCycle; }
     public boolean resetting() { return resetting; }
     public Visitors visitors() { return visitors; }
     public Location mainSpawn() { return mainSpawn; }
 
-    public boolean isMonthly(World w) { return w != null && world != null && w.getUID().equals(world.getUID()); }
+    public boolean isTemporary(World w) { return w != null && world != null && w.getUID().equals(world.getUID()); }
 
     /** Called from onEnable. Resets first if a reset was missed while the server was off. */
     void startup() {
         YamlConfiguration d = YamlConfiguration.loadConfiguration(dataFile);
         seed = d.contains("seed") ? d.getLong("seed") : new Random().nextLong();
         epoch = d.getInt("epoch", 1);
-        lastResetMonth = d.getString("last-reset-month", null);
-        boolean pending = d.getBoolean("pending-delete", false);
+        lastCycle = d.contains("last-cycle") ? d.getLong("last-cycle") : null;
+        scheduleSig = d.getString("schedule", null);
+        boolean due = d.getBoolean("pending-delete", false);
 
-        YearMonth due = ResetScheduler.currentCycle(plugin.settings());
-        if (lastResetMonth == null) {
-            lastResetMonth = due.toString();          // first install: this month's world is the fresh one
-        } else if (pending || !lastResetMonth.equals(due.toString())) {
-            plugin.getLogger().info("A reset is due (last " + lastResetMonth + ", now " + due + "); wiping before load.");
+        if (!adoptScheduleIfChanged() && resetDue()) due = true;
+        if (due) {
+            plugin.getLogger().info("A reset is due; wiping " + plugin.settings().worldName() + " before it loads.");
             File folder;
             try {
                 folder = expectedFolder().toFile();
@@ -69,13 +69,43 @@ public final class MonthlyWorld {
                 folder = null;
             }
             if (folder != null && deleteFolder(folder)) {
-                advanceEpoch(due);
+                advanceEpoch();
             } else {
                 plugin.getLogger().severe("Could not delete " + folder + "; loading the old world instead.");
             }
         }
         save(false);
         load();
+        plugin.getLogger().info("Reset schedule: " + plugin.settings().schedule().describe());
+    }
+
+    private Long currentCycle() {
+        Settings s = plugin.settings();
+        ZonedDateTime cur = s.schedule().currentStart(ZonedDateTime.now(s.zone()));
+        return cur == null ? null : cur.toInstant().toEpochMilli();
+    }
+
+    /** True if a scheduled reset time has passed since this world was made. */
+    boolean resetDue() {
+        Long cur = currentCycle();
+        return cur != null && (lastCycle == null || cur > lastCycle);
+    }
+
+    /**
+     * A new or changed schedule never triggers a reset by itself: the current world counts as this
+     * cycle's world, and the next reset follows the new schedule. Returns true if it changed.
+     */
+    boolean adoptScheduleIfChanged() {
+        String sig = plugin.settings().schedule().signature();
+        if (sig.equals(scheduleSig)) return false;
+        if (scheduleSig != null) {
+            plugin.getLogger().info("Reset schedule changed to " + plugin.settings().schedule().describe()
+                    + "; no reset now, the next one follows the new schedule.");
+        }
+        scheduleSig = sig;
+        lastCycle = currentCycle();
+        save(false);
+        return true;
     }
 
     private void load() {
@@ -94,9 +124,10 @@ public final class MonthlyWorld {
                 + world.getWorldFolder() + ", dragon battle " + (world.getEnderDragonBattle() != null) + ")");
     }
 
-    private void advanceEpoch(YearMonth month) {
+    private void advanceEpoch() {
         epoch++;
-        lastResetMonth = month.toString();
+        Long cur = currentCycle();
+        if (cur != null) lastCycle = cur;
         if (plugin.settings().newSeedEachReset()) seed = new Random().nextLong();
     }
 
@@ -104,7 +135,8 @@ public final class MonthlyWorld {
         YamlConfiguration d = new YamlConfiguration();
         d.set("seed", seed);
         d.set("epoch", epoch);
-        d.set("last-reset-month", lastResetMonth);
+        d.set("last-cycle", lastCycle);
+        d.set("schedule", scheduleSig);
         d.set("pending-delete", pendingDelete);
         try {
             plugin.getDataFolder().mkdirs();
@@ -138,7 +170,7 @@ public final class MonthlyWorld {
                 load();
                 return false;
             }
-            advanceEpoch(ResetScheduler.currentCycle(plugin.settings()));
+            advanceEpoch();
             save(false);
             load();
             Bukkit.broadcast(net.kyori.adventure.text.Component.text(plugin.settings().text("reset-done"),
@@ -161,7 +193,7 @@ public final class MonthlyWorld {
 
     private static final java.util.Set<String> VANILLA = java.util.Set.of("overworld", "the_nether", "the_end");
 
-    /** Deletes the monthly dimension folder, refusing anything but exactly expectedFolder(). */
+    /** Deletes the temporary End's dimension folder, refusing anything but exactly expectedFolder(). */
     private boolean deleteFolder(File folder) {
         try {
             String name = plugin.settings().worldName();
@@ -217,14 +249,14 @@ public final class MonthlyWorld {
         return new Location(end, cx + 0.5, cy + 1, cz + 0.5, 90f, 0f);
     }
 
-    /** Where a player goes when leaving the monthly End: their bed/anchor, or the main world spawn. */
+    /** Where a player goes when leaving the temporary End: their bed/anchor, or the main world spawn. */
     public Location exitLocation(Player p) {
         Location r = null;
         try {
             r = p.getRespawnLocation();
         } catch (Throwable ignored) {
         }
-        if (r != null && r.getWorld() != null && !isMonthly(r.getWorld())) return r;
+        if (r != null && r.getWorld() != null && !isTemporary(r.getWorld())) return r;
         return Bukkit.getWorlds().getFirst().getSpawnLocation();
     }
 }

@@ -1,4 +1,4 @@
-package com.informallounge.monthlyend;
+package com.informallounge.temporaryend;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -23,8 +23,6 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.time.Duration;
-import java.time.ZonedDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -32,11 +30,11 @@ import java.util.UUID;
 
 /** Intercepts overworld End portals and asks which End to go to (Java chest menu / Bedrock form). */
 public final class PortalMenu implements Listener {
-    public enum Choice { PERMANENT, MONTHLY }
+    public enum Choice { PERMANENT, TEMPORARY }
 
-    static final int SLOT_PERMANENT = 11, SLOT_MONTHLY = 15;
+    static final int SLOT_PERMANENT = 11, SLOT_TEMPORARY = 15;
 
-    private final MonthlyEndPlugin plugin;
+    private final TemporaryEndPlugin plugin;
     private final Set<UUID> choosing = new HashSet<>();
     private final Set<UUID> declined = new HashSet<>();
     /** Players we just teleported: ignore their leftover portal triggers for a moment. */
@@ -44,7 +42,7 @@ public final class PortalMenu implements Listener {
     private static final long TRANSIT_MS = 3000;
     private final BedrockForms bedrock;
 
-    PortalMenu(MonthlyEndPlugin plugin) {
+    PortalMenu(TemporaryEndPlugin plugin) {
         this.plugin = plugin;
         BedrockForms b = null;
         if (Bukkit.getPluginManager().isPluginEnabled("floodgate")) {
@@ -69,18 +67,18 @@ public final class PortalMenu implements Listener {
         if (e.getCause() != TeleportCause.END_PORTAL) return;
         Player p = e.getPlayer();
         World from = e.getFrom().getWorld();
-        MonthlyWorld mw = plugin.monthly();
+        TemporaryWorld mw = plugin.temporary();
         Long t = transit.get(p.getUniqueId());
         if (t != null) {
             if (System.currentTimeMillis() - t < TRANSIT_MS) { e.setCancelled(true); return; }
             transit.remove(p.getUniqueId());
         }
 
-        if (mw.isMonthly(from)) {                  // exit portal of the monthly End
+        if (mw.isTemporary(from)) {                  // exit portal of the temporary End
             e.setCancelled(true);
             transit.put(p.getUniqueId(), System.currentTimeMillis());
             Bukkit.getScheduler().runTask(plugin, () -> {
-                if (p.isOnline() && mw.isMonthly(p.getWorld())) p.teleport(mw.exitLocation(p), TeleportCause.END_PORTAL);
+                if (p.isOnline() && mw.isTemporary(p.getWorld())) p.teleport(mw.exitLocation(p), TeleportCause.END_PORTAL);
             });
             return;
         }
@@ -103,7 +101,7 @@ public final class PortalMenu implements Listener {
     }
 
     String timeLeft() {
-        return Settings.human(Duration.between(ZonedDateTime.now(plugin.settings().zone()), plugin.scheduler().nextReset()));
+        return plugin.scheduler().timeLeft();
     }
 
     private void openChest(Player p) {
@@ -115,8 +113,8 @@ public final class PortalMenu implements Listener {
         for (int i = 0; i < 27; i++) inv.setItem(i, filler);
         inv.setItem(SLOT_PERMANENT, item(Material.END_STONE,
                 Component.text(s.text("permanent-name"), NamedTextColor.YELLOW), lore(s.lines("permanent-lore"))));
-        inv.setItem(SLOT_MONTHLY, item(Material.DRAGON_HEAD,
-                Component.text(s.text("monthly-name"), NamedTextColor.LIGHT_PURPLE), lore(s.lines("monthly-lore"))));
+        inv.setItem(SLOT_TEMPORARY, item(Material.DRAGON_HEAD,
+                Component.text(s.text("temporary-name"), NamedTextColor.LIGHT_PURPLE), lore(s.lines("temporary-lore"))));
         p.openInventory(inv);
     }
 
@@ -142,7 +140,7 @@ public final class PortalMenu implements Listener {
         if (!(e.getWhoClicked() instanceof Player p) || h.chosen) return;
         Choice c = switch (e.getRawSlot()) {
             case SLOT_PERMANENT -> Choice.PERMANENT;
-            case SLOT_MONTHLY -> Choice.MONTHLY;
+            case SLOT_TEMPORARY -> Choice.TEMPORARY;
             default -> null;
         };
         if (c == null) return;
@@ -181,9 +179,9 @@ public final class PortalMenu implements Listener {
             p.sendMessage(Component.text(s.text("too-far"), NamedTextColor.GRAY));
             return;
         }
-        MonthlyWorld mw = plugin.monthly();
+        TemporaryWorld mw = plugin.temporary();
         World target;
-        if (c == Choice.MONTHLY) {
+        if (c == Choice.TEMPORARY) {
             target = mw.world();
             if (target == null || mw.resetting()) {
                 declined.add(id);
@@ -192,7 +190,7 @@ public final class PortalMenu implements Listener {
             }
         } else {
             target = Bukkit.getWorlds().stream()
-                    .filter(w -> w.getEnvironment() == World.Environment.THE_END && !mw.isMonthly(w))
+                    .filter(w -> w.getEnvironment() == World.Environment.THE_END && !mw.isTemporary(w))
                     .findFirst().orElse(null);
             if (target == null) {
                 plugin.getLogger().warning("No permanent End world loaded (allow-end off?)");

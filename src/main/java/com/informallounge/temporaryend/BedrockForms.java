@@ -1,4 +1,4 @@
-package com.informallounge.monthlyend;
+package com.informallounge.temporaryend;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -7,10 +7,10 @@ import org.geysermc.floodgate.api.FloodgateApi;
 
 /** Only loaded when Floodgate is present. */
 final class BedrockForms {
-    private final MonthlyEndPlugin plugin;
+    private final TemporaryEndPlugin plugin;
     private final FloodgateApi api;
 
-    BedrockForms(MonthlyEndPlugin plugin) {
+    BedrockForms(TemporaryEndPlugin plugin) {
         this.plugin = plugin;
         this.api = FloodgateApi.getInstance();
     }
@@ -23,9 +23,9 @@ final class BedrockForms {
                 .title(s.text("menu-title"))
                 .content(s.text("bedrock-content").replace("{time}", timeLeft))
                 .button(s.text("permanent-name"))
-                .button(s.text("monthly-name"))
+                .button(s.text("temporary-name"))
                 .validResultHandler(r -> Bukkit.getScheduler().runTask(plugin, () -> plugin.menu().choose(p,
-                        r.clickedButtonId() == 0 ? PortalMenu.Choice.PERMANENT : PortalMenu.Choice.MONTHLY)))
+                        r.clickedButtonId() == 0 ? PortalMenu.Choice.PERMANENT : PortalMenu.Choice.TEMPORARY)))
                 .closedOrInvalidResultHandler(() -> Bukkit.getScheduler().runTask(plugin, () -> plugin.menu().cancel(p)))
                 .build();
         if (!api.sendForm(p.getUniqueId(), form)) {

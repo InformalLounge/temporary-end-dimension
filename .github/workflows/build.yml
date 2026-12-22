@@ -1,7 +1,7 @@
 name: Build
 
 # Every push and pull request is compiled, and the jar is attached to the run.
-# Pushing a tag like v1.2.0 also publishes a GitHub release with MonthlyEnd-1.2.0.jar.
+# Pushing a tag like v1.2.0 also publishes a GitHub release with TemporaryEnd-1.2.0.jar.
 on:
   push:
     branches: [main]
@@ -37,8 +37,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MonthlyEnd-${{ steps.version.outputs.version }}
-          path: target/MonthlyEnd-*.jar
+          name: TemporaryEnd-${{ steps.version.outputs.version }}
+          path: target/TemporaryEnd-*.jar
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -47,10 +47,10 @@ jobs:
         run: |
           # A release made in the GitHub UI already exists by the time this runs; just attach the jar.
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" target/MonthlyEnd-*.jar --clobber
+            gh release upload "$GITHUB_REF_NAME" target/TemporaryEnd-*.jar --clobber
           else
-            gh release create "$GITHUB_REF_NAME" target/MonthlyEnd-*.jar \
-              --title "MonthlyEnd ${{ steps.version.outputs.version }}" \
+            gh release create "$GITHUB_REF_NAME" target/TemporaryEnd-*.jar \
+              --title "TemporaryEnd ${{ steps.version.outputs.version }}" \
               --generate-notes \
               $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)
           fi

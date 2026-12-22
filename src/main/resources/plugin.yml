@@ -1,13 +1,14 @@
-name: MonthlyEnd
+name: TemporaryEnd
 version: '${project.version}'
-main: com.informallounge.monthlyend.MonthlyEndPlugin
+main: com.informallounge.temporaryend.TemporaryEndPlugin
 api-version: '26.3'
-description: A second End that resets every month, picked from a menu when entering an End portal.
+description: A second End that resets on a schedule, picked from a menu when entering an End portal.
 softdepend: [floodgate]
 commands:
-  monthlyend:
-    description: MonthlyEnd admin (status, reset, reload)
-    permission: monthlyend.admin
+  temporaryend:
+    description: TemporaryEnd admin (status, reset, reload)
+    aliases: [tempend]
+    permission: temporaryend.admin
 permissions:
-  monthlyend.admin:
+  temporaryend.admin:
     default: op

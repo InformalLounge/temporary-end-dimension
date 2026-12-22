@@ -1,41 +1,39 @@
-package com.informallounge.monthlyend;
+package com.informallounge.temporaryend;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.EnderDragon;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.time.Duration;
-import java.time.YearMonth;
 import java.time.ZonedDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Checks every 30 s; warns before, and resets at reset-hour on the 1st. */
+/** Checks every 15 s: resets when a scheduled reset time has passed, and warns before it. */
 public final class ResetScheduler {
-    private final MonthlyEndPlugin plugin;
+    private final TemporaryEndPlugin plugin;
     private final Set<Integer> warned = new HashSet<>();
     private ZonedDateTime warnedFor;
     private BukkitTask task, dragonTask;
 
-    ResetScheduler(MonthlyEndPlugin plugin) { this.plugin = plugin; }
+    ResetScheduler(TemporaryEndPlugin plugin) { this.plugin = plugin; }
 
-    /** The month whose world should exist right now (before reset-hour on the 1st it's still last month). */
-    static YearMonth currentCycle(Settings s) {
-        ZonedDateTime now = ZonedDateTime.now(s.zone());
-        YearMonth ym = YearMonth.from(now);
-        if (now.getDayOfMonth() == 1 && now.getHour() < s.resetHour()) ym = ym.minusMonths(1);
-        return ym;
+    /** Next automatic reset, or null if the schedule is "never". */
+    public ZonedDateTime nextReset() {
+        return plugin.settings().schedule().next(ZonedDateTime.now(plugin.settings().zone()));
     }
 
-    public ZonedDateTime nextReset() {
-        Settings s = plugin.settings();
-        YearMonth next = currentCycle(s).plusMonths(1);
-        return next.atDay(1).atTime(s.resetHour(), 0).atZone(s.zone());
+    /** "in 3 days, 4 hours", or the not-scheduled text. */
+    public String timeLeft() {
+        ZonedDateTime next = nextReset();
+        if (next == null) return plugin.settings().text("not-scheduled");
+        return "in " + Settings.human(Duration.between(ZonedDateTime.now(plugin.settings().zone()), next));
     }
 
     void start() {
-        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L * 10, 20L * 30);
+        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L * 10, 20L * 15);
         dragonTask = Bukkit.getScheduler().runTaskTimer(plugin, this::oneDragon, 20L * 5, 20L * 5);
     }
 
@@ -44,11 +42,11 @@ public final class ResetScheduler {
         if (dragonTask != null) dragonTask.cancel();
     }
 
-    /** Safety net: the monthly End should never have more than one live dragon. */
+    /** Safety net: the temporary End should never have more than one live dragon. */
     private void oneDragon() {
-        var w = plugin.monthly().world();
+        var w = plugin.temporary().world();
         if (w == null || w.getPlayers().isEmpty()) return;
-        var dragons = w.getEntitiesByClass(org.bukkit.entity.EnderDragon.class).stream().filter(d -> !d.isDead()).toList();
+        var dragons = w.getEntitiesByClass(EnderDragon.class).stream().filter(d -> !d.isDead()).toList();
         if (dragons.size() <= 1) return;
         var battle = w.getEnderDragonBattle();
         var keep = battle != null && battle.getEnderDragon() != null ? battle.getEnderDragon() : dragons.getFirst();
@@ -59,20 +57,22 @@ public final class ResetScheduler {
 
     private void tick() {
         Settings s = plugin.settings();
-        MonthlyWorld mw = plugin.monthly();
-        if (mw.world() != null && !currentCycle(s).toString().equals(mw.lastResetMonth())) {
-            mw.resetNow("scheduled monthly reset");
+        TemporaryWorld tw = plugin.temporary();
+        tw.adoptScheduleIfChanged();
+        if (tw.world() != null && tw.resetDue()) {
+            tw.resetNow("scheduled reset");
             return;
         }
         ZonedDateTime next = nextReset();
+        if (next == null) return;
+        ZonedDateTime now = ZonedDateTime.now(s.zone());
+        long left = Duration.between(now, next).toMinutes();
         if (!next.equals(warnedFor)) {
             warned.clear();
             warnedFor = next;
-            // don't fire every past warning at once after a restart: mark the already-passed ones as sent
-            long left = Duration.between(ZonedDateTime.now(s.zone()), next).toMinutes();
+            // don't fire warnings that are already past (after a restart, or a short schedule)
             for (int m : s.warningMinutes()) if (left < m - 1) warned.add(m);
         }
-        long left = Duration.between(ZonedDateTime.now(s.zone()), next).toMinutes();
         for (int m : s.warningMinutes()) {
             if (left < m && warned.add(m)) {
                 String msg = s.text("warning").replace("{time}", Settings.human(Duration.ofMinutes(m)));

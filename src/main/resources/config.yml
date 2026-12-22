@@ -1,22 +1,31 @@
-# MonthlyEnd: a second End world that resets on the 1st of every month.
+# TemporaryEnd: a second End world that resets on a schedule.
 # Players entering an End portal in the overworld get a menu (Java: chest menu, Bedrock: form)
-# to choose the Permanent End or the Monthly Reset End.
+# to choose the Permanent End (the normal one) or the Temporary End.
 
-# Folder/world name of the monthly End. Changing it later leaves the old world on disk.
-world-name: monthly_end
+# World name of the temporary End. Changing it later leaves the old world on disk.
+world-name: temporary_end
 
-# The reset happens at reset-hour:00 (24-hour clock) on the 1st of each month, in this time zone.
-timezone: America/New_York
-reset-hour: 5
+reset:
+  # How often the temporary End resets: a whole number and a unit (minutes, hours, days, weeks, months),
+  # for example "12 hours", "3 days", "2 weeks", "1 month", "3 months".
+  # Use "never" to reset only by hand with /temporaryend reset confirm.
+  every: 1 month
+  # The first reset; the next ones follow every "every" after it. Format: YYYY-MM-DD HH:MM (24-hour clock).
+  # "2026-01-01 05:00" with "1 month" = 05:00 on the 1st of every month.
+  # "2026-01-03 05:00" with "1 week"  = 05:00 every Saturday (Jan 3, 2026 is a Saturday).
+  starting: "2026-01-01 05:00"
+  # Time zone for "starting", for example America/New_York, Europe/London, UTC.
+  timezone: America/New_York
+# Changing the schedule never causes a reset by itself; the next reset just follows the new schedule.
 
-# keep = same islands and End city locations every month (only builds and loot are wiped).
-# new  = a brand-new random layout every month.
+# keep = same islands and End city locations after every reset (only builds and loot are wiped).
+# new  = a brand-new random layout after every reset.
 seed-mode: keep
 
-# Chat warnings before the reset, in minutes.
+# Chat warnings before a reset, in minutes. Warnings longer than the reset interval are skipped.
 warnings-minutes: [1440, 60, 10, 1]
 
-# Commands that are blocked inside the monthly End (anything set there would be wiped).
+# Commands that are blocked inside the temporary End (anything set there would be wiped).
 blocked-commands: [sethome, esethome, createhome, ecreatehome]
 
 text:
@@ -25,17 +34,18 @@ text:
   permanent-lore:
     - "The original End."
     - "Builds here stay forever."
-  monthly-name: "Monthly Reset End"
-  monthly-lore:
-    - "Fresh dragon fight and End cities every month."
-    - "Everything here is wiped on the 1st."
-    - "Next reset in {time}."
-  bedrock-content: "Pick a destination. The Monthly Reset End is wiped on the 1st of every month (next reset in {time})."
+  temporary-name: "Temporary End"
+  temporary-lore:
+    - "Fresh dragon fight and End cities after every reset."
+    - "Everything here is wiped when it resets."
+    - "Next reset: {time}."
+  bedrock-content: "Pick a destination. The Temporary End is wiped when it resets (next reset: {time})."
+  not-scheduled: "not scheduled"
   cancelled: "Step out of the portal and back in to choose again."
   too-far: "You moved away from the portal."
-  resetting: "The Monthly Reset End is resetting right now. Try again in a moment."
-  warning: "The Monthly Reset End resets in {time}. Anything left there will be wiped."
-  reset-done: "The Monthly Reset End has been reset. A new dragon awaits!"
-  evacuated: "The Monthly Reset End is resetting, so you were sent back."
-  stale-login: "The Monthly Reset End was reset while you were away, so you were sent back."
-  blocked-command: "You can't use that in the Monthly Reset End, because it is wiped every month."
+  resetting: "The Temporary End is resetting right now. Try again in a moment."
+  warning: "The Temporary End resets in {time}. Anything left there will be wiped."
+  reset-done: "The Temporary End has been reset. A new dragon awaits!"
+  evacuated: "The Temporary End is resetting, so you were sent back."
+  stale-login: "The Temporary End was reset while you were away, so you were sent back."
+  blocked-command: "You can't use that in the Temporary End, because it gets wiped."

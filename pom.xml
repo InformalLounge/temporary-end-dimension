@@ -4,9 +4,9 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.informallounge</groupId>
-  <artifactId>monthly-end</artifactId>
+  <artifactId>temporary-end</artifactId>
   <version>${revision}</version>
-  <name>MonthlyEnd</name>
+  <name>TemporaryEnd</name>
   <packaging>jar</packaging>
 
   <properties>
@@ -36,7 +36,7 @@
   </dependencies>
 
   <build>
-    <finalName>MonthlyEnd-${project.version}</finalName>
+    <finalName>TemporaryEnd-${project.version}</finalName>
     <resources>
       <resource><directory>src/main/resources</directory><filtering>true</filtering></resource>
     </resources>

@@ -1,4 +1,4 @@
-package com.informallounge.monthlyend;
+package com.informallounge.temporaryend;
 
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -9,7 +9,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
-/** Who is (or logged off) in the monthly End, and in which epoch. Saved to visitors.yml on every change. */
+/** Who is (or logged off) in the temporary End, and in which epoch. Saved to visitors.yml on every change. */
 final class Visitors {
     private final File file;
     private final Logger log;
