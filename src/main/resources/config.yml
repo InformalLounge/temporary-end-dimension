@@ -41,7 +41,7 @@ text:
   bedrock-content: "Fresh dragon and End cities on every reset.\nNext reset: {time}"
   not-scheduled: "not scheduled"
   cancelled: "Step into the portal again to choose."
-  timed-out: "You took too long to choose, so you were sent back. Step into the portal again to choose."
+  timed-out: "No End chosen. Step into the portal again to choose."
   too-far: "You moved away from the portal."
   resetting: "The Temporary End is resetting right now. Try again in a moment."
   warning: "The Temporary End resets in {time}. Anything left there will be lost."
