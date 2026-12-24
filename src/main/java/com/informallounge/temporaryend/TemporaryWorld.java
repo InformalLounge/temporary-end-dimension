@@ -61,7 +61,7 @@ public final class TemporaryWorld {
 
         if (!adoptScheduleIfChanged() && resetDue()) due = true;
         if (due) {
-            plugin.getLogger().info("A reset is due; wiping " + plugin.settings().worldName() + " before it loads.");
+            plugin.getLogger().info("A reset is due; resetting " + plugin.settings().worldName() + " before it loads.");
             File folder;
             try {
                 folder = expectedFolder().toFile();
