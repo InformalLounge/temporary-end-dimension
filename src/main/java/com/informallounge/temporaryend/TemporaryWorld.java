@@ -110,9 +110,13 @@ public final class TemporaryWorld {
 
     private void load() {
         mainSpawn = Bukkit.getWorlds().getFirst().getSpawnLocation();
+        // keepSpawnLoaded(FALSE): no spawn-area chunk generation inside createWorld(). Those chunks would fire
+        // ChunkPopulateEvent before WorldLoadEvent, and plugins that only learn about worlds from WorldLoadEvent
+        // (DHSupport 0.14.0) throw on every one of them and then fail every 15 s until a restart.
         WorldCreator wc = new WorldCreator(plugin.settings().worldName())
                 .environment(World.Environment.THE_END)
-                .seed(seed);
+                .seed(seed)
+                .keepSpawnLoaded(net.kyori.adventure.util.TriState.FALSE);
         world = wc.createWorld();
         if (world == null) {
             plugin.getLogger().severe("Failed to create/load " + plugin.settings().worldName());
@@ -157,6 +161,11 @@ public final class TemporaryWorld {
                 p.teleport(exitLocation(p), TeleportCause.PLUGIN);
                 p.sendMessage(plugin.settings().text("evacuated"));
             }
+            // The old dragon fight only takes players off its boss bar when it ticks, and an unloaded world never
+            // ticks again: without this, everyone who was inside keeps a dead "Ender Dragon" bar on screen
+            // (and sees two after going back in).
+            var battle = world.getEnderDragonBattle();
+            if (battle != null) battle.getBossBar().removeAll();
             File folder = world.getWorldFolder();
             if (!Bukkit.unloadWorld(world, false)) {
                 plugin.getLogger().severe("Unload refused; the reset will run at the next startup.");

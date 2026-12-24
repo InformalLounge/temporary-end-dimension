@@ -23,12 +23,12 @@ Change the defaults with `MC_HOST`, `MC_PORT`, `RCON_HOST`, `RCON_PORT` and `RCO
 
 ### What it checks
 
-- The menu opens on entering an overworld End portal and shows both choices.
+- The menu opens on entering an overworld End portal and shows both choices, while the player waits in the sealed waiting room.
 - Each choice lands in the right End, on the obsidian platform.
 - A dragon spawns in the temporary End, and `/sethome` is blocked there.
 - The temporary End's exit portal and the vanilla End's exit both go back to the overworld.
-- Closing the menu cancels it, and it doesn't reopen until you step out of the portal.
+- Closing the menu sends you back to the overworld with a message, and it doesn't reopen until you step into the portal again.
 - A live reset sends players out with a message.
 - Logging in after a reset sends you back with a message.
 
-It doesn't cover Bedrock (the Floodgate form) or a real 26.3 client. Scheduled resets were checked by hand with `every: 2 minutes`; see the main README.
+It doesn't cover Bedrock (the Floodgate form), the 60-second waiting-room timeout or a real 26.3 client. The Bedrock form was tested by hand on a copy of LegacySMP. Scheduled resets were checked by hand with `every: 2 minutes`; see the main README.

@@ -13,6 +13,7 @@ public final class TemporaryEndPlugin extends JavaPlugin {
     private TemporaryWorld temporary;
     private PortalMenu menu;
     private ResetScheduler scheduler;
+    private WaitingRoom room;
 
     @Override
     public void onEnable() {
@@ -21,14 +22,18 @@ public final class TemporaryEndPlugin extends JavaPlugin {
         scheduler = new ResetScheduler(this);
         temporary = new TemporaryWorld(this);
         temporary.startup();
+        room = new WaitingRoom(this);
+        room.startup();
         menu = new PortalMenu(this);
         Bukkit.getPluginManager().registerEvents(menu, this);
         Bukkit.getPluginManager().registerEvents(new WorldGuards(this), this);
+        Bukkit.getPluginManager().registerEvents(room, this);
         scheduler.start();
     }
 
     @Override
     public void onDisable() {
+        if (room != null) room.shutdown();
         if (scheduler != null) scheduler.stop();
     }
 
@@ -36,6 +41,7 @@ public final class TemporaryEndPlugin extends JavaPlugin {
     public TemporaryWorld temporary() { return temporary; }
     public PortalMenu menu() { return menu; }
     public ResetScheduler scheduler() { return scheduler; }
+    public WaitingRoom room() { return room; }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -54,11 +60,11 @@ public final class TemporaryEndPlugin extends JavaPlugin {
                         + " folder=" + (w == null ? "-" : w.getWorldFolder().getPath()));
                 sender.sendMessage("Schedule: " + settings.schedule().describe()
                         + (next == null ? "" : "; next reset " + next.format(Schedule.START_FORMAT) + " " + next.getZone()
-                        + " (" + scheduler.timeLeft() + ")"));
+                        + " (in " + scheduler.timeLeft() + ")"));
             }
             case "reset" -> {
                 if (args.length < 2 || !args[1].equalsIgnoreCase("confirm")) {
-                    sender.sendMessage("This wipes the temporary End now. Run /" + label + " reset confirm");
+                    sender.sendMessage("This resets the Temporary End now. Run /" + label + " reset confirm");
                 } else {
                     sender.sendMessage("Resetting the temporary End...");
                     boolean ok = temporary.resetNow("manual reset by " + sender.getName());

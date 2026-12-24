@@ -11,6 +11,8 @@ const results = [];
 const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  (' + extra + ')' : ''}`); console.log(results.at(-1)); };
 
 function where() {
+  const r = rcon('minecraft:execute in minecraft:temporary_end_waiting_room if entity @a[name=TestBot,x=-30000000,y=-512,z=-30000000,dx=60000000,dy=2000,dz=60000000]');
+  if (r.includes('passed')) return 'waiting_room';
   const a = rcon('minecraft:execute in minecraft:temporary_end if entity @a[name=TestBot,x=-30000000,y=-512,z=-30000000,dx=60000000,dy=2000,dz=60000000]');
   const b = rcon('minecraft:execute in minecraft:the_end if entity @a[name=TestBot,x=-30000000,y=-512,z=-30000000,dx=60000000,dy=2000,dz=60000000]');
   const c = rcon('minecraft:execute in minecraft:overworld if entity @a[name=TestBot,x=-30000000,y=-512,z=-30000000,dx=60000000,dy=2000,dz=60000000]');
@@ -59,7 +61,7 @@ const standAside = () => rcon('minecraft:execute in minecraft:overworld run tp T
   const name = s => { const it = w && w.slots[s]; if (!it) return null; return JSON.stringify(it.customName ?? it.nbt ?? it.name).slice(0, 400); };
   check('slot 11 = Permanent End', (name(11) || '').includes('Permanent End'), name(11));
   check('slot 15 = Temporary End', (name(15) || '').includes('Temporary End'), name(15));
-  check('still in overworld while choosing', where() === 'overworld');
+  check('waits in the sealed waiting room while choosing', where() === 'waiting_room', where());
 
   // 2. pick temporary
   await bot.clickWindow(15, 0, 0); await sleep(3000);
@@ -79,14 +81,14 @@ const standAside = () => rcon('minecraft:execute in minecraft:overworld run tp T
   await sleep(3000);
   check('End portal inside temporary_end sends you to the overworld', where() === 'overworld', where());
 
-  // 5. close without choosing → message, no reopen while standing in portal
+  // 5. close without choosing → sent back out of the waiting room with a message, no reopen
   standAside(); await sleep(1500);
   wp = waitWindow(bot); jumpIn(); w = await wp;
   bot.chatLog.length = 0;
   bot.closeWindow(w); await sleep(1500);
-  check('closing the menu cancels with a message', bot.chatLog.some(m => m.includes('Step out')), bot.chatLog.join(' | ').slice(0, 120));
+  check('closing the menu cancels with a message', bot.chatLog.some(m => m.includes('Step into the portal again')), bot.chatLog.join(' | ').slice(0, 120));
   const again = await waitWindow(bot, 4000);
-  check('menu does not reopen while still standing in the portal', !again && where() === 'overworld');
+  check('closing the menu sends you back to the overworld, and the menu does not reopen', !again && where() === 'overworld', where());
 
   // 6. step out + back in → reopen → pick permanent
   standAside(); await sleep(1500);

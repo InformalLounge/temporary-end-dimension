@@ -18,14 +18,14 @@ reset:
   timezone: America/New_York
 # Changing the schedule never causes a reset by itself; the next reset just follows the new schedule.
 
-# keep = same islands and End city locations after every reset (only builds and loot are wiped).
+# keep = same islands and End city locations after every reset (only builds and loot are reset).
 # new  = a brand-new random layout after every reset.
 seed-mode: keep
 
-# Chat warnings before a reset, in minutes. Warnings longer than the reset interval are skipped.
+# Chat warnings before a reset, in minutes. Warnings as long as the reset interval or longer are skipped.
 warnings-minutes: [1440, 60, 10, 1]
 
-# Commands that are blocked inside the temporary End (anything set there would be wiped).
+# Commands that are blocked inside the temporary End (anything set there would be lost on reset).
 blocked-commands: [sethome, esethome, createhome, ecreatehome]
 
 text:
@@ -36,16 +36,16 @@ text:
     - "Builds here stay forever."
   temporary-name: "Temporary End"
   temporary-lore:
-    - "Fresh dragon fight and End cities after every reset."
-    - "Everything here is wiped when it resets."
-    - "Next reset: {time}."
-  bedrock-content: "Pick a destination. The Temporary End is wiped when it resets (next reset: {time})."
+    - "Fresh dragon and End cities on every reset."
+    - "Next reset: {time}"
+  bedrock-content: "Fresh dragon and End cities on every reset.\nNext reset: {time}"
   not-scheduled: "not scheduled"
-  cancelled: "Step out of the portal and back in to choose again."
+  cancelled: "Step into the portal again to choose."
+  timed-out: "You took too long to choose, so you were sent back. Step into the portal again to choose."
   too-far: "You moved away from the portal."
   resetting: "The Temporary End is resetting right now. Try again in a moment."
-  warning: "The Temporary End resets in {time}. Anything left there will be wiped."
+  warning: "The Temporary End resets in {time}. Anything left there will be lost."
   reset-done: "The Temporary End has been reset. A new dragon awaits!"
   evacuated: "The Temporary End is resetting, so you were sent back."
   stale-login: "The Temporary End was reset while you were away, so you were sent back."
-  blocked-command: "You can't use that in the Temporary End, because it gets wiped."
+  blocked-command: "You can't use that in the Temporary End, because it resets."

@@ -88,7 +88,44 @@ public final class PortalMenu implements Listener {
         UUID id = p.getUniqueId();
         if (choosing.contains(id) || declined.contains(id)) return;
         choosing.add(id);
-        Bukkit.getScheduler().runTask(plugin, () -> open(p));
+        // Standing in the portal isn't safe (no floor; stronghold portals hang over lava), so wait in the
+        // waiting room and come back to solid ground next to the portal if nothing is picked.
+        Location origin = safeSpot(e.getFrom(), p);
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!p.isOnline()) { choosing.remove(id); return; }
+            if (plugin.room().enter(p, origin)) {
+                // Bedrock shows a loading screen after a world change and drops forms sent during it.
+                long delay = bedrock != null && bedrock.isBedrock(p) ? 30L : 2L;
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    if (choosing.contains(id) && plugin.room().isWaiting(id)) open(p);
+                }, delay);
+            } else {
+                open(p);                           // no waiting room: the old way, menu at the portal
+            }
+        });
+    }
+
+    /**
+     * Solid ground next to the portal: the top of the nearest End portal frame with room to stand.
+     * Falls back to the player's bed or the world spawn.
+     */
+    private Location safeSpot(Location at, Player p) {
+        Location best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (int x = -3; x <= 3; x++)
+            for (int y = -1; y <= 1; y++)
+                for (int z = -3; z <= 3; z++) {
+                    var b = at.clone().add(x, y, z).getBlock();
+                    if (b.getType() != Material.END_PORTAL_FRAME) continue;
+                    if (!b.getRelative(0, 1, 0).isPassable() || !b.getRelative(0, 2, 0).isPassable()) continue;
+                    Location top = b.getLocation().add(0.5, 0.8125, 0.5);
+                    double d = top.distanceSquared(at);
+                    if (d < bestDist) { bestDist = d; best = top; }
+                }
+        if (best == null) return plugin.temporary().exitLocation(p);
+        best.setYaw(at.getYaw());
+        best.setPitch(at.getPitch());
+        return best;
     }
 
     private void open(Player p) {
@@ -162,12 +199,31 @@ public final class PortalMenu implements Listener {
         if (e.getPlayer() instanceof Player p) cancel(p);
     }
 
-    /** Menu closed without a choice: don't reopen until the player steps out of the portal. */
+    /** Menu closed without a choice: back next to the portal (or, without a waiting room, wait until they step out). */
     void cancel(Player p) {
-        if (choosing.remove(p.getUniqueId())) {
-            declined.add(p.getUniqueId());
+        UUID id = p.getUniqueId();
+        if (!choosing.remove(id)) return;
+        if (plugin.room().isWaiting(id)) {
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (plugin.room().isWaiting(id) && p.isOnline()) plugin.room().sendBack(p, "cancelled");
+            });
+        } else {
+            declined.add(id);
             p.sendMessage(Component.text(plugin.settings().text("cancelled"), NamedTextColor.GRAY));
         }
+    }
+
+    /** Time limit in the waiting room. */
+    void timeout(Player p) {
+        choosing.remove(p.getUniqueId());
+        plugin.room().sendBack(p, "timed-out");
+    }
+
+    boolean isChoosing(UUID id) { return choosing.contains(id); }
+
+    /** The player left the waiting room some other way: drop the pending choice. */
+    void forget(UUID id) {
+        choosing.remove(id);
     }
 
     /** Called on the main thread with the player's pick. */
@@ -175,7 +231,8 @@ public final class PortalMenu implements Listener {
         UUID id = p.getUniqueId();
         if (!choosing.remove(id) || !p.isOnline()) return;
         Settings s = plugin.settings();
-        if (!nearPortal(p.getLocation())) {
+        boolean waiting = plugin.room().isWaiting(id);
+        if (!waiting && !nearPortal(p.getLocation())) {
             p.sendMessage(Component.text(s.text("too-far"), NamedTextColor.GRAY));
             return;
         }
@@ -184,7 +241,11 @@ public final class PortalMenu implements Listener {
         if (c == Choice.TEMPORARY) {
             target = mw.world();
             if (target == null || mw.resetting()) {
-                declined.add(id);
+                if (waiting) {
+                    plugin.room().sendBack(p, null);
+                } else {
+                    declined.add(id);
+                }
                 p.sendMessage(Component.text(s.text("resetting"), NamedTextColor.RED));
                 return;
             }
@@ -194,6 +255,7 @@ public final class PortalMenu implements Listener {
                     .findFirst().orElse(null);
             if (target == null) {
                 plugin.getLogger().warning("No permanent End world loaded (allow-end off?)");
+                if (waiting) plugin.room().sendBack(p, null);
                 return;
             }
         }
@@ -202,7 +264,10 @@ public final class PortalMenu implements Listener {
         if (!p.teleport(to, TeleportCause.END_PORTAL)) {
             transit.remove(id);
             plugin.getLogger().warning("Teleport of " + p.getName() + " to " + target.getName() + " was refused");
+            if (waiting) plugin.room().sendBack(p, null);
+            return;
         }
+        if (waiting) plugin.room().leaving(p);
     }
 
     private static boolean nearPortal(Location l) {

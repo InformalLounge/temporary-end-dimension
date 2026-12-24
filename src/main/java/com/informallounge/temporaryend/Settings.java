@@ -51,14 +51,15 @@ public final class Settings {
     public String text(String key) { return c.getString("text." + key, key); }
     public List<String> lines(String key) { return c.getStringList("text." + key); }
 
-    /** "9 days, 4 hours" / "3 hours, 12 minutes" / "5 minutes" / "less than a minute". */
+    /** "9 days, 4 hours, 12 minutes" / "3 hours" / "5 minutes" / "less than a minute"; zero parts are left out. */
     public static String human(Duration d) {
         long mins = Math.max(0, d.toMinutes());
         long days = mins / 1440, hours = (mins % 1440) / 60, m = mins % 60;
-        if (days > 0) return plural(days, "day") + (hours > 0 ? ", " + plural(hours, "hour") : "");
-        if (hours > 0) return plural(hours, "hour") + (m > 0 ? ", " + plural(m, "minute") : "");
-        if (m > 0) return plural(m, "minute");
-        return "less than a minute";
+        java.util.List<String> parts = new java.util.ArrayList<>();
+        if (days > 0) parts.add(plural(days, "day"));
+        if (hours > 0) parts.add(plural(hours, "hour"));
+        if (m > 0) parts.add(plural(m, "minute"));
+        return parts.isEmpty() ? "less than a minute" : String.join(", ", parts);
     }
 
     private static String plural(long n, String unit) { return n + " " + unit + (n == 1 ? "" : "s"); }

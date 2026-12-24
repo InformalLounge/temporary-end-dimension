@@ -25,11 +25,11 @@ public final class ResetScheduler {
         return plugin.settings().schedule().next(ZonedDateTime.now(plugin.settings().zone()));
     }
 
-    /** "in 3 days, 4 hours", or the not-scheduled text. */
+    /** "3 days, 4 hours" until the next reset, or the not-scheduled text. */
     public String timeLeft() {
         ZonedDateTime next = nextReset();
         if (next == null) return plugin.settings().text("not-scheduled");
-        return "in " + Settings.human(Duration.between(ZonedDateTime.now(plugin.settings().zone()), next));
+        return Settings.human(Duration.between(ZonedDateTime.now(plugin.settings().zone()), next));
     }
 
     void start() {
@@ -70,8 +70,11 @@ public final class ResetScheduler {
         if (!next.equals(warnedFor)) {
             warned.clear();
             warnedFor = next;
-            // don't fire warnings that are already past (after a restart, or a short schedule)
-            for (int m : s.warningMinutes()) if (left < m - 1) warned.add(m);
+            // don't fire warnings that are already past (after a restart, or a short schedule), and skip any
+            // warning as long as the whole cycle: it would fire right after a reset ("resets in 1 hour" on an hourly schedule)
+            ZonedDateTime cur = s.schedule().currentStart(now);
+            long cycle = cur == null ? Long.MAX_VALUE : Duration.between(cur, next).toMinutes();
+            for (int m : s.warningMinutes()) if (left < m - 1 || m >= cycle) warned.add(m);
         }
         for (int m : s.warningMinutes()) {
             if (left < m && warned.add(m)) {
